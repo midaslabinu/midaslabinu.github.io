@@ -1,33 +1,215 @@
+
 ---
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 
-const allNews = (await getCollection('news')).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+// 공개된 전체 뉴스를 최신순으로 정렬
+const allNews = (await getCollection('news'))
+  .filter(item => item.data.published !== false)
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
+// 연도별 뉴스 그룹화
+const years = [...new Set(
+  allNews.map(item => item.data.date.getUTCFullYear())
+)].sort((a, b) => b - a);
+
+const newsByYear = years.map(year => ({
+  year,
+  items: allNews.filter(
+    item => item.data.date.getUTCFullYear() === year
+  ),
+}));
+
+// 다국어 콘텐츠 처리
+function localized(value: any, lang: 'ko' | 'en'): string {
+  if (!value) return '';
+  if (typeof value === 'string') return value;
+  return value[lang] || value.en || value.ko || '';
+}
+
+// 뉴스 상세 페이지 URL
+function newsUrl(item: any): string {
+  const slug =
+    item.id
+      .replace(/\.[^/.]+$/, '')
+      .split('/')
+      .pop() ?? item.id;
+
+  return `/news/${slug}`;
+}
 ---
 
 <Layout title="News">
-  <div class="max-w-4xl mx-auto px-4 py-12 sm:py-20">
-    <div class="mb-12">
-      <h1 class="text-4xl font-bold text-gray-900 mb-4" data-i18n-key="news.title">News & Updates</h1>
+  <div id="news-top" class="max-w-4xl mx-auto px-4 py-12 sm:py-20">
+
+    <!-- Page title -->
+    <div class="mb-10">
+      <h1
+        class="text-4xl font-bold text-gray-900 mb-4"
+        data-i18n-key="news.title"
+      >
+        News & Updates
+      </h1>
+
+      <p class="text-gray-500" data-content-lang="ko">
+        MIDAS Lab의 연구 성과와 주요 소식을 소개합니다.
+      </p>
+
+      <p class="text-gray-500" data-content-lang="en">
+        Explore research achievements and updates from MIDAS Lab.
+      </p>
     </div>
 
-    <div class="border-l-2 border-gray-100 pl-8 space-y-12">
-      {allNews.map(item => (
-        <div class="relative">
-          <span class="absolute -left-[37px] top-1.5 w-4 h-4 rounded-full bg-blue-100 border-2 border-white ring-1 ring-blue-600"></span>
-          <time class="block text-sm text-gray-500 mb-2">{item.data.date.toISOString().split('T')[0]}</time>
-          <h2 class="text-xl font-bold text-gray-900 mb-2">{item.data.title}</h2>
-          {item.data.summary && <p class="text-gray-600 mb-4">{item.data.summary}</p>}
-          <div class="prose prose-blue prose-sm text-gray-600">
-             <!-- We could render the full body here if needed, or just keep it as a list -->
-             {/* <item.Content /> */}
-          </div>
+    <!-- Year navigation -->
+    {years.length > 0 && (
+      <nav class="flex flex-wrap items-center gap-3 mb-12 pb-6 border-b border-gray-200">
+
+        <span class="text-sm font-medium text-gray-500" data-content-lang="ko">
+          연도별 보기
+        </span>
+
+        <span class="text-sm font-medium text-gray-500" data-content-lang="en">
+          Browse by Year
+        </span>
+
+        {years.map(year => (
+          <a
+            href={`#year-${year}`}
+            class="px-4 py-2 text-sm font-semibold text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100 transition-colors"
+          >
+            {year}
+          </a>
+        ))}
+
+      </nav>
+    )}
+
+    <!-- News archive grouped by year -->
+    {newsByYear.map(({ year, items }) => (
+      <section id={`year-${year}`} class="mb-16 scroll-mt-28">
+
+        <!-- Year heading -->
+        <div class="flex items-center gap-5 mb-8">
+          <h2 class="text-3xl font-bold text-gray-900">
+            {year}
+          </h2>
+
+          <div class="flex-1 border-t border-gray-200"></div>
+
+          <span class="text-sm text-gray-400">
+            {items.length}
+            <span data-content-lang="ko">건</span>
+            <span data-content-lang="en"> news</span>
+          </span>
         </div>
-      ))}
-      
-      {allNews.length === 0 && (
-        <p class="text-gray-500 italic" data-i18n-key="news.noNews">No news yet.</p>
-      )}
-    </div>
+
+        <!-- News timeline -->
+        <div class="border-l-2 border-gray-100 pl-8 space-y-10">
+
+          {items.map(item => (
+            <article class="relative">
+
+              <!-- Timeline marker -->
+              <span class="absolute -left-[37px] top-1.5 w-4 h-4 rounded-full bg-blue-100 border-2 border-white ring-1 ring-blue-600"></span>
+
+              <!-- Publication date -->
+              <time
+                datetime={item.data.date.toISOString()}
+                class="block text-sm text-gray-500 mb-2"
+              >
+                {item.data.date.toISOString().split('T')[0]}
+              </time>
+
+              <!-- News title -->
+              <h3 class="text-xl font-bold text-gray-900 mb-2">
+
+                {item.data.readMore ? (
+                  <a
+                    href={newsUrl(item)}
+                    class="hover:text-blue-600 transition-colors"
+                  >
+                    <span data-content-lang="ko">
+                      {localized(item.data.title, 'ko')}
+                    </span>
+                    <span data-content-lang="en">
+                      {localized(item.data.title, 'en')}
+                    </span>
+                  </a>
+                ) : (
+                  <>
+                    <span data-content-lang="ko">
+                      {localized(item.data.title, 'ko')}
+                    </span>
+                    <span data-content-lang="en">
+                      {localized(item.data.title, 'en')}
+                    </span>
+                  </>
+                )}
+
+              </h3>
+
+              <!-- News summary -->
+              {item.data.summary && (
+                <div class="text-gray-600 mb-3 leading-relaxed">
+
+                  <p data-content-lang="ko">
+                    {localized(item.data.summary, 'ko')}
+                  </p>
+
+                  <p data-content-lang="en">
+                    {localized(item.data.summary, 'en')}
+                  </p>
+
+                </div>
+              )}
+
+              <!-- Read more link -->
+              {item.data.readMore && (
+                <a
+                  href={newsUrl(item)}
+                  class="inline-block text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                >
+                  <span data-content-lang="ko">
+                    자세히 보기 →
+                  </span>
+                  <span data-content-lang="en">
+                    Read more →
+                  </span>
+                </a>
+              )}
+
+            </article>
+          ))}
+
+        </div>
+
+      </section>
+    ))}
+
+    <!-- Empty state -->
+    {allNews.length === 0 && (
+      <p
+        class="text-gray-500 italic"
+        data-i18n-key="news.noNews"
+      >
+        No news yet.
+      </p>
+    )}
+
+    <!-- Back to top -->
+    {allNews.length > 0 && (
+      <div class="mt-12 pt-6 border-t border-gray-200 text-right">
+
+        <a
+          href="#news-top"
+          class="text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+        >
+          <span data-content-lang="ko">↑ 맨 위로</span>
+          <span data-content-lang="en">↑ Back to Top</span>
+        </a>
+
+      </div>
+    )}
+
   </div>
 </Layout>

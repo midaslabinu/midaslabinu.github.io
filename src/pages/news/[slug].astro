@@ -1,3 +1,4 @@
+
 ---
 import Layout from '../../layouts/Layout.astro';
 import { getCollection, render } from 'astro:content';
@@ -31,10 +32,20 @@ const { entry } = Astro.props;
 
 const { Content } = await render(entry);
 
-const formattedDate = new Intl.DateTimeFormat('en-US', {
+// Korean date format
+const formattedDateKo = new Intl.DateTimeFormat('ko-KR', {
   year: 'numeric',
   month: 'long',
   day: 'numeric',
+  timeZone: 'UTC',
+}).format(entry.data.date);
+
+// English date format
+const formattedDateEn = new Intl.DateTimeFormat('en-US', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'UTC',
 }).format(entry.data.date);
 ---
 
@@ -43,23 +54,38 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
   description={entry.data.summary.en}
 >
   <main class="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-24">
+
+    <!-- Back to News Archive -->
     <a
-      href="/news"
+      href="/news/"
       class="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition-colors hover:text-blue-700"
     >
       <ArrowLeft className="h-4 w-4" />
-      Back to News
+
+      <span
+        data-ko="뉴스 목록으로"
+        data-en="Back to News"
+      >
+        Back to News
+      </span>
     </a>
 
     <article class="mt-10">
+
+      <!-- News Header -->
       <header class="border-b border-gray-200 pb-10">
+
+        <!-- Publication Date -->
         <time
           datetime={entry.data.date.toISOString()}
           class="text-sm font-medium text-gray-500"
+          data-ko={formattedDateKo}
+          data-en={formattedDateEn}
         >
-          {formattedDate}
+          {formattedDateEn}
         </time>
 
+        <!-- News Title -->
         <h1
           class="mt-4 text-4xl font-bold tracking-tight text-gray-900 sm:text-5xl"
           data-ko={entry.data.title.ko}
@@ -68,21 +94,25 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
           {entry.data.title.en}
         </h1>
 
-        <p 
+        <!-- News Summary -->
+        <p
           class="mt-5 text-lg leading-8 text-gray-600"
           data-ko={entry.data.summary.ko}
-          data-en={entry.data.summary.en}        
+          data-en={entry.data.summary.en}
         >
           {entry.data.summary.en}
         </p>
+
       </header>
 
+      <!-- News Content -->
       <div
         class="prose prose-lg mt-10 max-w-none prose-headings:text-gray-900 prose-p:text-gray-700 prose-a:text-blue-600 prose-a:no-underline hover:prose-a:underline"
       >
         <Content />
       </div>
 
+      <!-- Related Page -->
       {
         entry.data.links?.view && (
           <div class="mt-12 border-t border-gray-200 pt-8">
@@ -92,12 +122,19 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
               rel="noopener noreferrer"
               class="inline-flex items-center gap-2 rounded-full bg-blue-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-700"
             >
-              View Related Page
+              <span
+                data-ko="관련 페이지 보기"
+                data-en="View Related Page"
+              >
+                View Related Page
+              </span>
+
               <ExternalLink className="h-4 w-4" />
             </a>
           </div>
         )
       }
+
     </article>
   </main>
 </Layout>
