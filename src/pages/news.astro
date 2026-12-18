@@ -2,6 +2,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
+import { ArrowUp } from 'lucide-react';
 
 // 공개된 전체 뉴스를 최신순으로 정렬
 const allNews = (await getCollection('news'))
@@ -196,20 +197,148 @@ function newsUrl(item: any): string {
       </p>
     )}
 
-    <!-- Back to top -->
-    {allNews.length > 0 && (
-      <div class="mt-12 pt-6 border-t border-gray-200 text-right">
-
-        <a
-          href="#news-top"
-          class="text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
-        >
-          <span data-content-lang="ko">↑ 맨 위로</span>
-          <span data-content-lang="en">↑ Back to Top</span>
-        </a>
-
-      </div>
-    )}
-
   </div>
+
+  <!-- =====================================================
+       Floating Back to Top Button
+       ===================================================== -->
+  <button
+    id="news-back-to-top"
+    type="button"
+    aria-label="Back to top"
+    title="Back to top"
+    tabindex="-1"
+    class="pointer-events-none fixed bottom-6 right-6 z-50 flex h-12 w-12 translate-y-4 items-center justify-center rounded-full bg-gray-900 text-white opacity-0 shadow-lg transition-all duration-300 hover:-translate-y-1 hover:bg-blue-600 focus:outline-none focus:ring-4 focus:ring-blue-200"
+  >
+    <ArrowUp className="h-5 w-5" />
+  </button>
+
 </Layout>
+
+<script>
+  let cleanupNewsPage: (() => void) | undefined;
+
+  function initializeNewsPage() {
+    const page =
+      document.querySelector<HTMLElement>(
+        '#news-top'
+      );
+
+    const backToTopButton =
+      document.querySelector<HTMLButtonElement>(
+        '#news-back-to-top'
+      );
+
+    if (!page || !backToTopButton) {
+      return;
+    }
+
+    // Prevent duplicate event registration
+    if (
+      page.dataset.backToTopInitialized === 'true'
+    ) {
+      return;
+    }
+
+    page.dataset.backToTopInitialized = 'true';
+
+    function updateBackToTopButton() {
+      const shouldShow = window.scrollY > 500;
+
+      backToTopButton.classList.toggle(
+        'opacity-0',
+        !shouldShow
+      );
+
+      backToTopButton.classList.toggle(
+        'translate-y-4',
+        !shouldShow
+      );
+
+      backToTopButton.classList.toggle(
+        'pointer-events-none',
+        !shouldShow
+      );
+
+      backToTopButton.classList.toggle(
+        'opacity-100',
+        shouldShow
+      );
+
+      backToTopButton.classList.toggle(
+        'translate-y-0',
+        shouldShow
+      );
+
+      backToTopButton.classList.toggle(
+        'pointer-events-auto',
+        shouldShow
+      );
+
+      backToTopButton.tabIndex = shouldShow ? 0 : -1;
+    }
+
+    function scrollToTop() {
+      const prefersReducedMotion = window.matchMedia(
+        '(prefers-reduced-motion: reduce)'
+      ).matches;
+
+      window.scrollTo({
+        top: 0,
+        behavior: prefersReducedMotion ? 'instant' : 'smooth',
+      });
+    }
+
+    backToTopButton.addEventListener(
+      'click',
+      scrollToTop
+    );
+
+    window.addEventListener(
+      'scroll',
+      updateBackToTopButton,
+      { passive: true }
+    );
+
+    updateBackToTopButton();
+
+    cleanupNewsPage = () => {
+      window.removeEventListener(
+        'scroll',
+        updateBackToTopButton
+      );
+
+      backToTopButton.removeEventListener(
+        'click',
+        scrollToTop
+      );
+
+      delete page.dataset.backToTopInitialized;
+      cleanupNewsPage = undefined;
+    };
+  }
+
+  initializeNewsPage();
+
+  document.addEventListener(
+    'astro:page-load',
+    initializeNewsPage
+  );
+
+  document.addEventListener(
+    'astro:before-swap',
+    () => cleanupNewsPage?.()
+  );
+</script>
+
+<style is:global>
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+</style>
