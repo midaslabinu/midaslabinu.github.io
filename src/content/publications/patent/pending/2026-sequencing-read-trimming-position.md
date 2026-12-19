@@ -18,6 +18,7 @@ authors:
     - "Gwi Young Oh"
 
 year: 2026
+date: 2026-11-17
 
 venue:
   ko: "대한민국 특허출원 제10-2026-0230409호"
